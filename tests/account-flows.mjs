@@ -1,0 +1,29 @@
+import assert from 'node:assert/strict';
+import http from 'node:http';
+import {mkdtemp} from 'node:fs/promises';
+import {fileURLToPath} from 'node:url';
+import {createBackend} from '../backend.mjs';
+const directory=await mkdtemp(fileURLToPath(new URL('./account-test-',import.meta.url))),backend=createBackend(directory);
+const server=http.createServer((q,r)=>backend.handle(q,r));await new Promise(done=>server.listen(0,'127.0.0.1',done));const base='http://127.0.0.1:'+server.address().port;let checks=0;
+function client(){let cookie='',csrf='';return async(path,body,status=200)=>{const response=await fetch(base+'/api/'+path,{method:body===undefined?'GET':'POST',headers:{Cookie:cookie,...(body===undefined?{}:{'Content-Type':'application/json','X-CSRF-Token':csrf})},body:body===undefined?undefined:JSON.stringify(body)}),value=await response.json();assert.equal(response.status,status,path+' '+JSON.stringify(value));checks++;if(response.headers.get('set-cookie'))cookie=response.headers.get('set-cookie').split(';')[0];if(value.csrf)csrf=value.csrf;return value}}
+const admin=client(),alice=client(),bob=client(),guest=client(),stranger=client();
+try{
+ await admin('setup',{username:'admin@test.invalid',password:'Test_Admin_Password_2026'},201);await admin('auth/login',{username:'admin@test.invalid',password:'Test_Admin_Password_2026'});
+ await alice('auth/register',{username:'alice@test.invalid',password:'Alice_Password_2026'},201);await alice('auth/login',{username:'alice@test.invalid',password:'Alice_Password_2026'});
+ const code=(await alice('me')).user.referralCode;await bob('auth/register',{username:'bob@test.invalid',password:'Bob_Password_2026',referralCode:code},201);await bob('auth/login',{username:'bob@test.invalid',password:'Bob_Password_2026'});
+ let request=await bob('requests',{type:'deposit',amount:10,bonusChoice:'none',currency:'USDT',network:'Tron (TRC-20)'},201);await admin('admin/request',{id:request.id,status:'approved',note:'Confirmed test deposit'});await admin('admin/activity',{userId:3,wager:1000,loss:40,category:'casino',note:'Confirmed referral qualification'});
+ const stats=await alice('referrals');assert.equal(stats.referrals.length,1);assert.equal(stats.referrals[0].qualified,1);checks+=2;
+ const reward=await alice('referrals/claim',{kind:'reward'});assert.equal(reward.amount,150000);checks++;await alice('referrals/claim',{kind:'reward'},409);const commission=await alice('referrals/claim',{kind:'commission'});assert.equal(commission.amount,1200);checks++;
+ await admin('admin/user-profile',{id:2,username:'alice',email:'new-alice@test.invalid',chatName:'AliceStar',role:'player',status:'active',rank:4,spins:25,phone:'+49123456789',country:'DE',adminNote:'Reviewed profile',password:'Changed_Alice_Password_2026'});
+ await alice('me');await alice('auth/login',{username:'new-alice@test.invalid',password:'Changed_Alice_Password_2026'});await alice('auth/login',{username:'alice@test.invalid',password:'Alice_Password_2026'},401);
+ await admin('admin/user-balance',{userId:2,amount:100,mode:'set',note:'Set test balance'});assert.equal((await alice('me')).user.balance,10000);checks++;
+ await admin('admin/user-balance',{userId:2,amount:-15,mode:'add',note:'Subtract test balance'});assert.equal((await alice('me')).user.balance,8500);checks++;await admin('admin/user-balance',{userId:2,amount:-100,mode:'add',note:'Prevent negative balance'},409);
+ await alice('vault',{direction:'in',amount:20});let vault=await alice('vault');assert.deepEqual(vault,{balance:6500,vault:2000});checks++;await alice('vault',{direction:'out',amount:10});await alice('vault',{direction:'out',amount:20},409);
+ await alice('events',{events:[{kind:'page',path:'/bonuses?r=secret',target:''},{kind:'click',path:'/bonuses',target:'Get bonus'}]});
+ let profile=await admin('admin/user-profile?id=2');assert.equal(profile.user.email,'new-alice@test.invalid');assert.equal(profile.user.chatName,'AliceStar');assert.equal(profile.preferences.phone,'+49123456789');assert.equal(profile.events.length,2);assert.equal(profile.events[1].path,'/bonuses');assert.ok(!JSON.stringify(profile).includes('Changed_Alice_Password'));assert.ok(profile.audit.length>0);checks+=7;
+ await bob('admin/user-profile?id=2',undefined,403);
+ const ticket=await guest('tickets',{subject:'Guest deposit question',body:'Please check the deposit status',email:'guest@test.invalid'},201);await stranger('tickets/messages?id='+ticket.id,undefined,404);await admin('admin/ticket',{id:ticket.id,reply:'We are checking your request',status:'answered'});assert.equal((await guest('tickets/messages?id='+ticket.id)).messages.length,1);checks++;await guest('tickets/message',{id:ticket.id,body:'Thank you'},201);await admin('admin/ticket',{id:ticket.id,reply:'Resolved',status:'closed'});await guest('tickets/message',{id:ticket.id,body:'Closed ticket message'},409);await admin('admin/ticket',{id:ticket.id,reply:'Reopened',status:'open'});await guest('tickets/message',{id:ticket.id,body:'Follow-up'},201);
+ const msg=await alice('chat',{language:'ru',body:'Hello from Alice'},201);assert.equal((await bob('chat?language=ru'))[0].username,'AliceStar');checks++;await bob('chat',{language:'en',body:'Invalid cross-room reply',replyTo:msg.id},400);await bob('chat/like',{id:msg.id});assert.equal((await alice('chat?language=ru'))[0].likes,1);checks++;await bob('chat/like',{id:msg.id});assert.equal((await alice('chat?language=ru'))[0].likes,0);checks++;
+ const ledger=backend.db.prepare('SELECT id,balance FROM users').all();for(const user of ledger){assert.equal(user.balance,backend.db.prepare('SELECT coalesce(sum(amount),0) amount FROM ledger WHERE user_id=?').get(user.id).amount);checks++}
+ console.log(JSON.stringify({checks,result:'PASS',profileEditing:true,emailLogin:true,ledger:true,vault:true,guestTickets:true,referrals:true,chatRooms:true,eventOwnership:true}));
+}finally{await new Promise(done=>server.close(done));backend.db.close()}

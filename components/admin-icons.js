@@ -1,0 +1,25 @@
+const paths={
+ close:<path d="m6 6 12 12M6 18 18 6"/>,
+ overview:<><rect x="3" y="3" width="7" height="7" rx="2"/><rect x="14" y="3" width="7" height="4" rx="1.5"/><rect x="14" y="11" width="7" height="10" rx="2"/><rect x="3" y="14" width="7" height="7" rx="2"/></>,
+ users:<><circle cx="9" cy="8" r="3"/><path d="M3 20v-2a6 6 0 0 1 12 0v2M16 5a3 3 0 0 1 0 6m3 9v-2a6 6 0 0 0-2-4"/></>,
+ requests:<><path d="M4 7h16v13H4zM8 7V4h8v3m-6 5 2 2 4-4"/></>,
+ ledger:<><rect x="5" y="3" width="14" height="18" rx="2"/><path d="M9 7h6m-6 5h6m-6 5h3"/></>,
+ bonuses:<><path d="M3 9h18v4H3zm2 4v8h14v-8M12 9v12"/><path d="M12 9H8a3 3 0 1 1 3-3zm0 0h4a3 3 0 1 0-3-3z"/></>,
+ 'bonus-users':<><path d="m12 3 3 5 6 1-4 5 1 7-6-3-6 3 1-7-4-5 6-1z"/><path d="m10 12 2 2 3-4"/></>,
+ grants:<><circle cx="12" cy="12" r="9"/><path d="m8 12 3 3 5-6"/></>,
+ activity:<><path d="M3 12h4l3-8 4 16 3-8h4"/></>,
+ campaigns:<><path d="m4 12 15-7v14L4 13zM7 14l2 7h3l-2-6M21 10v4"/></>,
+ entries:<><path d="M8 3h8v5a4 4 0 0 1-8 0zm4 9v6m-4 3h8M8 5H4v2a4 4 0 0 0 4 4m8-6h4v2a4 4 0 0 1-4 4"/></>,
+ promos:<><path d="M3 7h18v4a2 2 0 0 0 0 4v4H3v-4a2 2 0 0 0 0-4zM15 7v2m0 3v2m0 3v2"/></>,
+ tickets:<><path d="M4 13v-2a8 8 0 0 1 16 0v2M4 12H2v6h4v-6zm16 0h2v6h-4v-6zm0 6c0 3-4 3-6 3"/><path d="M11 20h3"/></>,
+ content:<><path d="M5 3h9l5 5v13H5zm9 0v5h5M9 12h6m-6 4h6"/></>,
+ chat:<><path d="M21 11a8 8 0 0 1-8 8H6l-4 3V11a9 9 0 0 1 19 0zM7 10h10m-10 4h6"/></>,
+ media:<><rect x="3" y="3" width="18" height="18" rx="3"/><circle cx="8" cy="8" r="1.5"/><path d="m3 17 5-5 4 4 4-7 5 8"/></>,
+ settings:<><path d="m10 3-1 3-3 1-3-1-2 4 2 2v3l-2 2 2 4 3-1 3 1 1 3h4l1-3 3-1 3 1 2-4-2-2v-3l2-2-2-4-3 1-3-1-1-3z" transform="translate(1 -1) scale(.92)"/><circle cx="12" cy="12" r="3"/></>,
+ audit:<><path d="m12 2 9 4v6c0 5-9 10-9 10S3 17 3 12V6zM8 12l3 3 5-6"/></>,
+ referrals:<><circle cx="6" cy="6" r="3"/><circle cx="18" cy="6" r="3"/><circle cx="12" cy="18" r="3"/><path d="m8 8 3 7m5-7-3 7m-4-9h6"/></>,
+ 'referral-earnings':<><circle cx="12" cy="12" r="9"/><path d="M15 7h-4a3 3 0 0 0 0 6h2a3 3 0 0 1 0 6M12 5v14M9 17h4"/></>,
+ feedback:<><path d="m12 2 3 6 7 1-5 5 1 7-6-3-6 3 1-7-5-5 7-1z"/></>,
+ plus:<path d="M12 5v14M5 12h14"/>,refresh:<><path d="M20 7v5h-5M4 17v-5h5"/><path d="M6 6a8 8 0 0 1 14 6M18 18A8 8 0 0 1 4 12"/></>,download:<><path d="M12 3v12m-5-5 5 5 5-5M4 16v5h16v-5"/></>,arrow:<path d="M5 12h14m-5-5 5 5-5 5"/>,search:<><circle cx="10" cy="10" r="6"/><path d="m15 15 6 6"/></>,logout:<><path d="M9 3H3v18h6m3-9h9m-4-4 4 4-4 4"/></>,external:<><path d="M14 3h7v7m0-7-11 11M9 3H3v18h18v-6"/></>
+};
+export default function AdminIcon({name,size=20}){return <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.65" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">{paths[name]||paths.overview}</svg>}

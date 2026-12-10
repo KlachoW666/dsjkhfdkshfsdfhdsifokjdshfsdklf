@@ -1,0 +1,291 @@
+{
+  "pages": {
+    "/about-bfg": {
+      "file": "about-bfg.html",
+      "title": "Токен BFG – цена, токеномика и многое другое | Официальная информация о токене BetFury"
+    },
+    "/about-referral-system": {
+      "file": "about-referral-system.html",
+      "title": "Лучшая реферальная программа онлайн-казино: приглашайте и зарабатывайте на BetFury"
+    },
+    "/about-team": {
+      "file": "about-team.html",
+      "title": "О команде BetFury – кто мы и наша миссия в криптогейминге"
+    },
+    "/bonus-cabinet": {
+      "file": "bonus-cabinet.html",
+      "title": "BetFury – All Bonuses at Online Crypto Casino"
+    },
+    "/boxes/all": {
+      "file": "boxes.html",
+      "title": "Бесплатный крипто-кран – BetFury Boxes"
+    },
+    "/casino/baccarat": {
+      "file": "casino--baccarat.html",
+      "title": "Биткойн-баккара онлайн – играйте в баккара с биткойнами в Crypto Casino"
+    },
+    "/casino/blackjack": {
+      "file": "casino--blackjack.html",
+      "title": "Биткойн-блэкджек – играйте в крипто-блэкджек в казино BTC"
+    },
+    "/casino/hot": {
+      "file": "casino--hot.html",
+      "title": "Лучшие игровые автоматы – играйте онлайн в казино Crypto (BTC)"
+    },
+    "/casino/live-casino": {
+      "file": "casino--live-casino.html",
+      "title": "Bitcoin Live Casino – играйте в игры казино с живыми дилерами"
+    },
+    "/casino/new": {
+      "file": "casino--new.html",
+      "title": "Новые игровые автоматы – играйте онлайн в казино Crypto (BTC)"
+    },
+    "/casino/originals": {
+      "file": "casino--originals.html",
+      "title": "Оригинальные игры онлайн-казино – собственные криптоигры BetFury"
+    },
+    "/casino/providers": {
+      "file": "casino--providers.html",
+      "title": "Поставщики программного обеспечения для онлайн-казино и их игры"
+    },
+    "/casino/roulette": {
+      "file": "casino--roulette.html",
+      "title": "Биткойн-рулетка – играйте в крипто-рулетку с живыми дилерами"
+    },
+    "/casino/slots": {
+      "file": "casino--slots.html",
+      "title": "Играйте в биткойн-слоты онлайн — игровой автомат Crypto (btc) | БетФьюри"
+    },
+    "/casino": {
+      "file": "casino.html",
+      "title": "Игры в биткоин казино – играй онлайн с криптой на BetFury"
+    },
+    "/crypto-and-earn": {
+      "file": "crypto-and-earn.html",
+      "title": "Зарабатывайте криптовалюту с помощью стейкинга, свопов, фьючерсов, NFT-лутбоксов и кредитов на BetFury"
+    },
+    "/crypto-staking": {
+      "file": "crypto-staking.html",
+      "title": "Крипто-стейкинг на BetFury – Доход до 60% годовых"
+    },
+    "/daily-tasks": {
+      "file": "daily-tasks.html",
+      "title": "Ежедневные задания с крупными бонусами – Играй и зарабатывай на BetFury"
+    },
+    "/fairness": {
+      "file": "fairness.html",
+      "title": "Честность – BetFury крипто-казино"
+    },
+    "/": {
+      "file": "home.html",
+      "title": "BetFury – крипто казино и букмекер | бонус 590%, 225 фриспинов"
+    },
+    "/install-app": {
+      "file": "install-app.html",
+      "title": "Приложение BetFury – загрузите на iOS, Android, Windows или MacOS"
+    },
+    "/missions": {
+      "file": "missions.html",
+      "title": "Ежедневные миссии на BetFury – выполняй задания и получай награды"
+    },
+    "/news/bankroll-management-sports-betting": {
+      "file": "news--bankroll-management-sports-betting.html",
+      "title": "Управление банкроллом при ставках на спорт: простые правила и 5 ошибок, которых следует избегать"
+    },
+    "/news/bfg-burning": {
+      "file": "news--bfg-burning.html",
+      "title": "BFG сжигается, чтобы стать более ценным"
+    },
+    "/news/bnb-betting": {
+      "file": "news--bnb-betting.html",
+      "title": "Ставки на спорт в BNB: сеть BEP-20, депозит и комиссии"
+    },
+    "/news/casino-rng": {
+      "file": "news--casino-rng.html",
+      "title": "Как работают генераторы случайных чисел в казино: объяснение принципа «доказуемой честности»"
+    },
+    "/news/contribution-rate": {
+      "file": "news--contribution-rate.html",
+      "title": "Коэффициент отыгрыша: как сейчас работает отыгрыш бонуса BetFury"
+    },
+    "/news/ethereum-sports-betting": {
+      "file": "news--ethereum-sports-betting.html",
+      "title": "Ставки на спорт в Ethereum: как делать ставки с помощью ETH и сократить комиссии на L2"
+    },
+    "/news/hold-and-win-slots": {
+      "file": "news--hold-and-win-slots.html",
+      "title": "Игровые автоматы Hold and Win: респины, джекпоты и игры"
+    },
+    "/news/mines-gambling-guide": {
+      "file": "news--mines-gambling-guide.html",
+      "title": "Игра Mines: правила, шансы на каждую клеточку и стратегии"
+    },
+    "/news/oscar-grind-strategy": {
+      "file": "news--oscar-grind-strategy.html",
+      "title": "«Oscar’s Grind Blackjack»: руководство по стратегии ставок"
+    },
+    "/news/slot-paylines": {
+      "file": "news--slot-paylines.html",
+      "title": "Что такое линии выплат в слотах? Полное руководство для игроков"
+    },
+    "/news/slot-paytable": {
+      "file": "news--slot-paytable.html",
+      "title": "Как читать таблицу выплат в слотах: руководство по символам и выплатам"
+    },
+    "/news/turbo-bet": {
+      "file": "news--turbo-bet.html",
+      "title": "Turbo Bet на BetFury: ваша стратегия, тысячи раундов, один клик"
+    },
+    "/news/usdt-betting": {
+      "file": "news--usdt-betting.html",
+      "title": "Ставки в USDT: сети ставок на спорт с использованием Tether, комиссии и пошаговая инструкция"
+    },
+    "/news?page=2": {
+      "file": "news-page-2.html",
+      "title": "Казино, ставки и киберспорт: новости BetFury"
+    },
+    "/news": {
+      "file": "news.html",
+      "title": "Казино, ставки и киберспорт: новости BetFury"
+    },
+    "/nft/lootboxes": {
+      "file": "nft-lootboxes.html",
+      "title": "BetFury NFT Lootboxes – Открой уникальные крипто-награды"
+    },
+    "/partners": {
+      "file": "partners.html",
+      "title": "BetFury Partners – Crypto, Media & iGaming Partnerships"
+    },
+    "/promo/battles": {
+      "file": "promo--battles.html",
+      "title": "Криптобаталии до 1 BTC – Казино BetFury."
+    },
+    "/promo/combo-boost": {
+      "file": "promo--combo-boost.html",
+      "title": "Получите бонус комбо до 50%"
+    },
+    "/promo/drops-and-wins-2026": {
+      "file": "promo--drops-and-wins-2026.html",
+      "title": "Drops & Wins Tournament"
+    },
+    "/promo/lucky-races-tournament": {
+      "file": "promo--lucky-races-tournament.html",
+      "title": "€2,500 000, Lucky Races Tournament"
+    },
+    "/promo/million-drops-movember-arena": {
+      "file": "promo--million-drops-movember-arena.html",
+      "title": "€105 000 BGaming Million Drops: Movember Arena"
+    },
+    "/promo/promo-codes": {
+      "file": "promo--promo-codes.html",
+      "title": "Промокод BetFury 2026 – Активируйте и получите бонусы"
+    },
+    "/promo/share-win": {
+      "file": "promo--share-win.html",
+      "title": "Делись и выигрывай $500 на X | BetFury Casino."
+    },
+    "/promo/sports-bonuses": {
+      "file": "promo--sports-bonuses.html",
+      "title": "Все спортивные бонусы на BetFury"
+    },
+    "/promo/sports-cashback": {
+      "file": "promo--sports-cashback.html",
+      "title": "Как получить кэшбэк от спортивных ставок?"
+    },
+    "/promo/sports-scale-battle": {
+      "file": "promo--sports-scale-battle.html",
+      "title": "Sports Scale Battle: 25 000 долларов в BFG"
+    },
+    "/promo/welcome-pack-bonus": {
+      "file": "promo--welcome-pack-bonus.html",
+      "title": "ПРИВЕТСТВЕННЫЙ БОНУС до 590% | Казино BetFury"
+    },
+    "/promo": {
+      "file": "promo.html",
+      "title": "Промоакции BetFury – Бонусы, фриспины и турниры!"
+    },
+    "/referral-cabinet": {
+      "file": "referral-cabinet.html",
+      "title": "Партнерская программа — BetFury Casino"
+    },
+    "/referral-cabinet/accrual-history": {
+      "file": "referral-history.html",
+      "title": "BetFury – Crypto Casino | Bitcoin Gambling | Sports Betting"
+    },
+    "/responsible-gambling": {
+      "file": "responsible-gambling.html",
+      "title": "Ответственная игра на BetFury | Играйте умно и безопасно"
+    },
+    "/sports/basketball-2": {
+      "file": "sports--basketball-2.html",
+      "title": "Ставьте на баскетбол с помощью Bitcoin | Криптовалютные ставки NBA, NCAA и Евролиги"
+    },
+    "/sports/counter-strike-109": {
+      "file": "sports--counter-strike-109.html",
+      "title": "Ставки и коэффициенты CS2 онлайн — ставки на Counter-Strike на BetFury"
+    },
+    "/sports/cricket-21": {
+      "file": "sports--cricket-21.html",
+      "title": "Биткоин ставки на крикет - ставки на матчи по крикету в прямом эфире с помощью криптовалют"
+    },
+    "/sports/dota-2-111": {
+      "file": "sports--dota-2-111.html",
+      "title": "Dota 2 Betting Online — советы по ставкам, коэффициенты и линии в 2025 году"
+    },
+    "/sports/e_sport/109": {
+      "file": "sports--e_sport.html",
+      "title": "Лучшие коэффициенты ставок на киберспорт — делайте ставки на киберспорт на BetFury"
+    },
+    "/sports/mixed-martial-arts-117": {
+      "file": "sports--mixed-martial-arts-117.html",
+      "title": "Ставки на биткоин MMA — коэффициенты UFC и боевые линии | BetFury"
+    },
+    "/sports/soccer-1": {
+      "file": "sports--soccer-1.html",
+      "title": "Ставки на футбол с использованием биткойнов — букмекерская контора BetFury"
+    },
+    "/sports/tennis-5": {
+      "file": "sports--tennis-5.html",
+      "title": "Ставки на теннис с использованием BTC и коэффициенты ставок — делайте ставки на теннис онлайн с помощью криптовалюты"
+    },
+    "/sports": {
+      "file": "sports.html",
+      "title": "Ставки на спорт с криптой: делай ставки в биткоинах на BetFury"
+    },
+    "/staking": {
+      "file": "staking.html",
+      "title": "BetFury – Крипто-стейкинг: мультивалютный пассивный доход"
+    },
+    "/vip-club": {
+      "file": "vip-club.html",
+      "title": "VIP-клуб BetFury – Эксклюзивные награды и премиальные привилегии"
+    },
+    "/account": {
+      "file": "account.html",
+      "title": "Аккаунт BetFury"
+    },
+    "/account/transactions": {
+      "file": "account--transactions.html",
+      "title": "Аккаунт BetFury"
+    },
+    "/account/sessions": {
+      "file": "account--sessions.html",
+      "title": "Аккаунт BetFury"
+    },
+    "/account/games": {
+      "file": "account--games.html",
+      "title": "Аккаунт BetFury"
+    },
+    "/account/verification": {
+      "file": "account--verification.html",
+      "title": "Аккаунт BetFury"
+    },
+    "/bonuses": {
+      "file": "bonus-marketing.html",
+      "title": "Выгодная бонусная система BetFury"
+    }
+  },
+  "css": "common.css",
+  "symbols": "symbols.svg",
+  "assets": 679
+}

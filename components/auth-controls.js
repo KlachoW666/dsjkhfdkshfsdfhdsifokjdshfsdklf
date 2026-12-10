@@ -1,0 +1,18 @@
+import {template} from './presentation';
+export function authControls(root,site){
+ let country={code:'DE',dial:'+49'};
+ const trigger=root.querySelector('.input-phone__dropdown .dropdown__trigger'),phone=root.querySelector('input[placeholder*="телефона"]');
+ const flag=trigger?.querySelector('img');if(flag){flag.src='/assets/flags/de.svg';flag.style.cssText='width:20px;height:20px;object-fit:contain;display:block';flag.width=20;flag.height=20}
+ if(phone){phone.type='tel';phone.inputMode='tel';phone.autocomplete='tel-national';phone.maxLength=20;phone.oninput=()=>{phone.value=phone.value.replace(/[^\d ()-]/g,'')}}
+ if(trigger){trigger.setAttribute('role','button');trigger.tabIndex=0;trigger.setAttribute('aria-label','Выбрать страну и телефонный код');trigger.onclick=async()=>{
+  root.querySelector('.local-country-menu')?.remove();const wrap=document.createElement('div');wrap.innerHTML=await template('/source-modals/country-dropdown.html');const menu=wrap.querySelector('.dropdown-content'),rect=trigger.getBoundingClientRect();menu.classList.add('local-country-menu');menu.style.cssText='position:fixed;left:'+Math.min(rect.left,innerWidth-330)+'px;top:'+Math.min(rect.bottom+4,innerHeight-280)+'px;width:316px;max-width:calc(100vw - 32px);max-height:270px;overflow:auto;z-index:400;transform:none;visibility:visible;background:#1c212b;border:1px solid #343d4b;border-radius:8px';
+  menu.querySelectorAll('img').forEach(i=>i.src='/assets/flags/'+i.alt.toLowerCase()+'.svg');
+  menu.querySelectorAll('.dropdown-menu__link').forEach(button=>{const text=button.querySelector('.text')?.textContent||'',code=button.querySelector('img')?.alt||'',dial='+'+(text.split('+')[1]||'').split(',')[0].replace(/[^\d]/g,'');button.onclick=()=>{country={code,dial};const label=trigger.querySelector('.trigger-content__text');if(label)label.textContent=dial;if(flag){flag.src='/assets/flags/'+code.toLowerCase()+'.svg';flag.alt=code}phone?.focus();menu.remove()}});
+  const search=menu.querySelector('input');if(search){search.setAttribute('aria-label','Поиск страны или кода');search.oninput=()=>{const query=search.value.toLocaleLowerCase(),names=new Intl.DisplayNames(['ru'],{type:'region'});menu.querySelectorAll('.dropdown-menu__item').forEach(item=>{const code=item.querySelector('img')?.alt;item.style.display=(item.textContent+' '+code+' '+(code?names.of(code):'')).toLocaleLowerCase().includes(query)?'':'none'})}}
+  root.append(menu);search?.focus();const dismiss=e=>{if(!e.composedPath().includes(menu)&&!e.composedPath().includes(trigger)){menu.remove();document.removeEventListener('pointerdown',dismiss)}};document.addEventListener('pointerdown',dismiss);
+ };trigger.onkeydown=e=>{if(['Enter',' '].includes(e.key)){e.preventDefault();trigger.click()}}}
+ const extras=root.querySelector('#OTHERS');
+ root.querySelectorAll('.login-variant__btn').forEach(b=>{if(b!==extras){b.onclick=()=>site.notify('Авторизация через соцсети и кошельки пока отключена.')}});
+ if(extras)extras.onclick=async()=>{const data=JSON.parse(await template('/source-modals/auth-providers.json'));const parent=extras.closest('.login-variant')||extras,grid=document.createElement('div');grid.className='local-auth-providers';grid.style.cssText='display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:8px;grid-column:1/-1;width:100%';grid.innerHTML=data.map(x=>x.html).join('');grid.querySelectorAll('button').forEach(b=>{b.setAttribute('aria-label',b.id);b.title=b.id;b.style.minWidth='0';b.onclick=()=>site.notify('Авторизация через '+b.id+' пока отключена.')});parent.replaceWith(grid)};
+ return {phone(){const digits=phone?.value.replace(/\D/g,'');return digits?country.dial+digits:''},country(){return country.code}};
+}

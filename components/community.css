@@ -1,0 +1,2 @@
+.modal-layer.side-panel{background:transparent;pointer-events:none;padding:0;overflow:visible;display:block}.side-panel .modal-content{position:fixed;right:0;top:0;bottom:0;width:360px;max-height:100dvh;pointer-events:auto;overflow:visible}.has-side-panel .site-shell #main{margin-right:360px}.has-side-panel .site-shell .topbar{right:360px}.has-side-panel .site-shell .support-float{right:380px}
+@media(max-width:1000px){.has-side-panel .site-shell #main{margin-right:0}.has-side-panel .site-shell .topbar{right:0}.side-panel .modal-content{width:min(461px,100vw)}}

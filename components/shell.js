@@ -1,0 +1,28 @@
+'use client';
+import Link from 'next/link';
+import {usePathname} from 'next/navigation';
+import {useEffect,useRef,useState} from 'react';
+import {BalanceMenu,ProfileMenu} from './header-menus';
+import {coins} from '../wallet-config.mjs';
+import {money,useSite} from './site-context';
+import {LanguagePicker} from './locale';
+export function Icon({name,size=22}){const aliases={crown:'crown-vip',staking:'earn',bfg:'btc',promo:'promotions',trophy:'contests-cup'};return <svg width={size} height={size} viewBox="0 0 24 24" aria-hidden="true"><use href={'/source-pages/symbols.svg#icon-'+(aliases[name]||name)}/></svg>}
+const links=[['Миссии','/missions','target-color'],['Бонусы','/bonus-cabinet','bonus-gift'],['VIP Клуб','/vip-club','crown'],['Крипта и заработок','/crypto-and-earn','staking'],['BFG Токен','/about-bfg','bfg'],['Акции','/promo','promo'],['Привести друга','/referral-cabinet','referral'],['Криптобоксы','/boxes/all','free-crypto-boxes'],['Новости','/news','document']];
+export default function Shell({children}){
+ const site=useSite(),path=usePathname(),[collapsed,setCollapsed]=useState(false),[menu,setMenu]=useState(false),[userMenu,setUserMenu]=useState(false),[balanceMenu,setBalanceMenu]=useState(false),[balanceCurrency,setBalanceCurrency]=useState('EUR');
+ const menus=useRef();useEffect(()=>{const outside=e=>{if(menus.current&&!menus.current.contains(e.target)){setBalanceMenu(false);setUserMenu(false)}};document.addEventListener('pointerdown',outside);return()=>document.removeEventListener('pointerdown',outside)},[]);
+ const open=(name)=>{setUserMenu(false);if(name==='account')site.navigate('/account');else if(name==='my-bonuses')site.navigate('/bonus-cabinet');else site.open(name)};
+ return <div className={'site-shell'+(collapsed?' sidebar-collapsed':'')+(site.user?' account-preview':'')}>
+  <aside className={'desktop-sidebar'+(menu?' mobile-open':'')} aria-label="Боковая навигация">
+   <div className="sidebar-tabs"><Link href="/casino"><img src="/assets/7c308c1d5262d471.svg" alt=""/>Казино</Link><Link href="/sports"><img src="/assets/12ed101c4758fdda.svg" alt=""/>Спорт</Link></div>
+   <nav id="desktop-links">{links.map(([label,href,icon])=><Link key={href} href={href} className={path===href?'active':''} onClick={()=>setMenu(false)}><Icon name={icon}/><span>{label}</span>{href==='/missions'&&<b className="mission-count">29</b>}</Link>)}<button onClick={()=>open('support')}><Icon name="support"/><span>Поддержка</span></button></nav>
+   <div className="sidebar-bottom"><div className="sidebar-payments">{[['c61f277f1f42b013.svg','Google Pay'],['bcf3207b0c9b2648.svg','Apple Pay'],['459f4acc0dd9f6e9.svg','Mastercard'],['1b0ca33f267abab9.svg','Visa']].map(([src,alt])=><img key={src} src={'/assets/'+src} alt={alt}/>)}</div><button className="block" onClick={()=>open('deposit')}>Купить криптовалюту</button><LanguagePicker compact/><Link href="/install-app" className="sidebar-meta">ПРИЛОЖЕНИЕ BETFURY <Icon name="app" size={16}/></Link></div>
+  </aside>
+  <header className="topbar"><button className="sidebar-collapse desktop-only" onClick={()=>setCollapsed(!collapsed)} aria-label="Свернуть боковое меню">⇤</button><div className="topbar-inner"><Link href="/" className="brand" aria-label="Главная"><img src="/assets/b8d725caa5c3d91c.svg" alt="BetFury"/></Link><div className="header-right" ref={menus}><button className="gift-button" onClick={()=>site.navigate('/bonuses')} aria-label="Бонусы"><img src="/assets/bonuses.png" alt=""/></button>{site.user?<><div className="balance-menu-anchor"><button className="balance" aria-expanded={balanceMenu} onClick={()=>{setBalanceMenu(!balanceMenu);setUserMenu(false)}}><img src={balanceCurrency==='EUR'?'/assets/53e2649d98527d94.svg':coins.find(c=>c.code===balanceCurrency)?.icon} alt={balanceCurrency}/><span>{balanceCurrency==='EUR'?money(site.user.balance):'0.00000000'}</span><span className="chevron"/></button>{balanceMenu&&<BalanceMenu selected={balanceCurrency} onSelect={setBalanceCurrency} close={()=>setBalanceMenu(false)}/>}</div><button className="primary deposit" onClick={()=>open('deposit')}>Депозит</button><div className="profile-menu-anchor"><button className="avatar" onClick={()=>{setUserMenu(!userMenu);setBalanceMenu(false)}} aria-label="Меню профиля"><img src="/assets/2b307735b5164452.avif" alt=""/></button>{userMenu&&<ProfileMenu close={()=>setUserMenu(false)}/>}</div></>:<><button className="login-button" onClick={()=>open('login')}>Войти</button><button className="primary register-button" onClick={()=>open('register')}>Регистрация</button></>}<button className="header-icon desktop-only" onClick={()=>open('contests')} aria-label="Баттлы и турниры"><Icon name="trophy"/></button><button className="header-icon desktop-only" onClick={()=>open('chat')} aria-label="Открыть чат"><img src="/assets/f31b2b7b41519894.svg" alt=""/></button></div></div></header>
+  {site.session?.settings.notice&&<div className="server-notice">{site.session.settings.notice}</div>}
+  <main id="main" className="source-page-host">{children}</main>
+
+  <nav className="bottom-nav"><button onClick={()=>setMenu(!menu)}><img src="/assets/ea41f7b4e0f908eb.svg" alt=""/>Меню</button><button onClick={()=>site.navigate('/bonuses')}><img src="/assets/753a8f9e9a12a045.svg" alt=""/>Бонусы</button><Link href="/casino"><img src="/assets/7c308c1d5262d471.svg" alt=""/>Казино</Link><Link href="/sports"><img src="/assets/12ed101c4758fdda.svg" alt=""/>Спорт</Link><button onClick={()=>open('chat')}><img src="/assets/f31b2b7b41519894.svg" alt=""/>Чат</button></nav>
+  <button className="support-float" onClick={()=>open('support')} aria-label="Поддержка"><Icon name="support"/></button>
+ </div>;
+}
