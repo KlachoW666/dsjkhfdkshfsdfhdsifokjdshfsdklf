@@ -117,7 +117,8 @@ rm -f /etc/nginx/sites-enabled/default
 nginx -t
 
 systemctl daemon-reload
-systemctl enable --now betfury
+systemctl enable betfury
+systemctl restart betfury
 systemctl enable --now nginx
 systemctl reload nginx
 
