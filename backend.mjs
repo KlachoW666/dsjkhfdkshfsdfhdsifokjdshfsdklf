@@ -1,5 +1,6 @@
 import {createPromoCodes} from './promo-codes.mjs';
 import {base32,verifyTotp,vault} from './security.mjs';
+import {resolveDepositTarget,fetchPriceEur,makeCryptoAmount,fetchTransfers,findMatchingTransfer,paymentRef} from './crypto-deposits.mjs';
 import {DatabaseSync,backup} from 'node:sqlite';
 import {mkdirSync} from 'node:fs';
 import {readFile,readdir,unlink} from 'node:fs/promises';
@@ -121,9 +122,67 @@ export function createBackend(directory){
  db.exec("CREATE UNIQUE INDEX IF NOT EXISTS user_email_unique ON users(lower(email)) WHERE email<>''; CREATE TABLE IF NOT EXISTS user_events(id INTEGER PRIMARY KEY,user_id INTEGER NOT NULL REFERENCES users(id),kind TEXT NOT NULL,path TEXT NOT NULL,target TEXT NOT NULL,created TEXT NOT NULL); CREATE INDEX IF NOT EXISTS user_events_owner ON user_events(user_id,id)");
  if(!all('PRAGMA table_info(requests)').some(c=>c.name==='address'))db.exec("ALTER TABLE requests ADD COLUMN address TEXT NOT NULL DEFAULT ''");
  const promotionCodes=createPromoCodes({db,all,get,run,tx,credit,audit,cents,integer,text,fail,now});
+ for(const [name,def] of [['crypto_address',"TEXT NOT NULL DEFAULT ''"],['crypto_amount',"TEXT NOT NULL DEFAULT ''"],['crypto_rate',"TEXT NOT NULL DEFAULT ''"],['deposit_expires',"TEXT NOT NULL DEFAULT ''"],['tx_hash',"TEXT NOT NULL DEFAULT ''"],['payment_ref',"TEXT NOT NULL DEFAULT ''"],['confirmations','INTEGER NOT NULL DEFAULT 0'],['auto_deposit','INTEGER NOT NULL DEFAULT 0']])if(!all('PRAGMA table_info(requests)').some(c=>c.name===name))db.exec('ALTER TABLE requests ADD COLUMN '+name+' '+def);
+ db.exec("CREATE UNIQUE INDEX IF NOT EXISTS requests_payment_ref_unique ON requests(payment_ref) WHERE payment_ref<>''");
+ async function prepareCryptoDeposit(currency,network,eurCents){
+  const target=resolveDepositTarget(currency,network);if(!target)return null;
+  const price=await fetchPriceEur(target.coingecko,target.binance);
+  let cryptoAmount='';
+  for(let attempt=0;attempt<25;attempt++){cryptoAmount=makeCryptoAmount(eurCents,price,target.decimals,target.amountDecimals);if(!get("SELECT id FROM requests WHERE type='deposit' AND status='pending' AND currency=? AND network=? AND crypto_amount=?",currency,network,cryptoAmount))break;}
+  return {target,address:target.address,cryptoAmount,rate:String(price),expiresAt:new Date(Date.now()+60*60*1000).toISOString(),confirmationsRequired:target.confirmations};
+ }
+ function approveRequest(id,status,actorId,note,extra={}){
+  if(!['approved','rejected'].includes(status))fail(400,'Неверный статус');
+  return tx(()=>{
+   const r=get('SELECT * FROM requests WHERE id=?',id);if(!r||r.status!=='pending')fail(409,'Заявка уже обработана или не найдена');
+   if(r.type==='deposit'&&status==='approved'&&!['none','welcome'].includes(r.bonus_choice)){
+    try{checkDepositChoice(r.user_id,r.bonus_choice,r.amount);}catch(e){if(!extra.auto)throw e;run("UPDATE requests SET bonus_choice='none' WHERE id=?",id);r.bonus_choice='none';}
+   }
+   run('UPDATE requests SET status=?,note=?,actor_id=?,updated=?,tx_hash=?,payment_ref=?,confirmations=? WHERE id=?',status,text(note||'',0,300),actorId||null,now(),extra.txHash||r.tx_hash||'',extra.paymentRef||r.payment_ref||'',extra.confirmations??r.confirmations??0,id);
+   if(r.type==='deposit'&&status==='approved'){
+    credit(r.user_id,r.amount,'deposit','Заявка #'+id,actorId||null,'request:'+id);
+    const ordinal=get("SELECT count(*) n FROM requests WHERE user_id=? AND type='deposit' AND status='approved'",r.user_id).n;
+    const rules=r.bonus_choice==='none'?[]:r.bonus_choice==='welcome'?all("SELECT * FROM bonuses WHERE kind='deposit' AND deposit_mode='standard' AND enabled=1 AND deposit_number=?",ordinal):all("SELECT * FROM bonuses WHERE code=? AND kind='deposit' AND deposit_mode='special' AND enabled=1",r.bonus_choice);
+    const u=get('SELECT * FROM users WHERE id=?',r.user_id);
+    for(const rule of rules){const b=personalized(rule,u.id);if(b.enabled&&u.rank>=b.min_rank&&r.amount>=b.min_deposit&&!get('SELECT id FROM bonus_grants WHERE bonus_id=? AND user_id=?',b.id,u.id))run('INSERT INTO bonus_grants(user_id,bonus_id,amount,source,created,spins) VALUES(?,?,?,?,?,?)',u.id,b.id,b.amount+Math.floor(r.amount*b.rate/10000),'deposit:'+id+':'+b.id,now(),b.spins);}
+    promotionCodes.applyDeposit(r);
+   }
+   qualifyReferral(r.user_id);
+   if(r.type==='withdrawal'&&status==='rejected')credit(r.user_id,r.amount,'refund','Возврат по заявке #'+id,actorId||null,'refund:'+id);
+   audit(actorId||null,'request.'+status,{id,bonusChoice:r.bonus_choice,auto:!!extra.auto,txHash:extra.txHash||undefined});
+   return {ok:true};
+  });
+ }
+ let depositCheckRunning=false;
+ async function checkCryptoDeposits(onlyUserId=null){
+  if(depositCheckRunning)return {checked:0,approved:0,busy:true};
+  depositCheckRunning=true;let approved=0;
+  try{
+   const pending=all("SELECT * FROM requests WHERE type='deposit' AND status='pending' AND auto_deposit=1 AND crypto_amount<>'' ORDER BY id").filter(r=>!onlyUserId||r.user_id===onlyUserId);
+   const groups=new Map();
+   for(const r of pending){const key=r.currency+'|'+r.network;if(!groups.has(key))groups.set(key,[]);groups.get(key).push(r);}
+   for(const rows of groups.values()){
+    const target=resolveDepositTarget(rows[0].currency,rows[0].network);if(!target)continue;
+    let transfers;try{transfers=await fetchTransfers(target);}catch(e){console.error('Crypto deposit check failed',target.currency,target.network,e.message);continue;}
+    for(const r of rows){
+     const fresh=get('SELECT * FROM requests WHERE id=?',r.id);if(!fresh||fresh.status!=='pending')continue;
+     const createdAt=Date.parse(fresh.created)||0;
+     const candidates=(transfers||[]).filter(t=>(!t.time||t.time>=createdAt-300000)&&!get('SELECT id FROM requests WHERE payment_ref=?',paymentRef(target,t)));
+     const match=findMatchingTransfer(candidates,fresh.crypto_amount,target.decimals,target.confirmations);if(!match)continue;
+     try{approveRequest(fresh.id,'approved',null,'Автоматическое зачисление '+fresh.currency+' · '+fresh.network,{auto:true,txHash:match.hash,paymentRef:paymentRef(target,match),confirmations:match.confirmations});approved++;}
+     catch(e){console.error('Crypto deposit approval failed',fresh.id,e.message);}
+    }
+   }
+   return {checked:pending.length,approved};
+  }finally{depositCheckRunning=false;}
+ }
+ if(process.env.CRYPTO_DEPOSITS!=='off'){
+  const depositTimer=setInterval(()=>{checkCryptoDeposits().catch(e=>console.error('Crypto deposit watcher',e));},45000);depositTimer.unref?.();
+  const depositStart=setTimeout(()=>{checkCryptoDeposits().catch(e=>console.error('Crypto deposit watcher',e));},10000);depositStart.unref?.();
+ }
  const limits=new Map();function throttle(key,max=10){const t=Date.now();let entry=limits.get(key);if(!entry||entry.until<t){entry={count:0,until:t+600000};limits.set(key,entry)}if(++entry.count>max)fail(429,'Слишком много попыток. Подождите 10 минут');if(limits.size>10000)for(const [k,v] of limits)if(v.until<t)limits.delete(k)}
  async function body(req){const chunks=[];let size=0;for await(const c of req){size+=c.length;if(size>65536)fail(413,'Слишком большой запрос');chunks.push(c)}try{const b=JSON.parse(Buffer.concat(chunks).toString()||'{}');if(!b||Array.isArray(b)||typeof b!=='object')fail(400,'Нужен JSON-объект');return b}catch(e){if(e.status)throw e;fail(400,'Некорректный JSON')}}
- return {db,async handle(req,res){
+ return {db,checkCryptoDeposits,async handle(req,res){
   const url=new URL(req.url,'http://localhost');if(!url.pathname.startsWith('/api/'))return false;
   const send=(value,status=200,headers={})=>{if(headers['Set-Cookie']&&(process.env.PUBLIC_ORIGINS||'').split(',').some(o=>o==='https://'+req.headers.host))headers['Set-Cookie']+='; Secure';res.writeHead(status,{'Content-Type':'application/json; charset=utf-8','Cache-Control':'no-store','X-Content-Type-Options':'nosniff',...headers});res.end(JSON.stringify(value));return true};
   try{
@@ -176,8 +235,15 @@ export function createBackend(directory){
    if(method==='POST'&&pathname==='/api/requests'){
     auth();if(config().maintenance)fail(503,'Технические работы');const type=data.type;if(!['deposit','withdrawal'].includes(type))fail(400,'Неизвестная операция');const amount=cents(data.amount);if(amount<=0)fail(400,'Сумма должна быть больше нуля');const cfg=config(),min=type==='deposit'?cfg.minDeposit:cfg.minWithdraw,max=type==='deposit'?cfg.maxDeposit:cfg.maxWithdraw;if(amount<cents(min)||amount>cents(max))fail(400,`Сумма от ${min} до ${max} EUR-кредитов`);
     const choice=type==='withdrawal'?'none':data.bonusChoice===undefined?'welcome':text(data.bonusChoice,1,40);
-    return send(tx(()=>{if(type==='deposit'&&data.bonusChoice!==undefined)checkDepositChoice(user.id,choice,amount);if(get("SELECT count(*) n FROM requests WHERE user_id=? AND status='pending'",user.id).n>=cfg.maxOpenRequests)fail(409,'Слишком много открытых заявок');if(!['none','welcome'].includes(choice)&&get("SELECT id FROM requests WHERE user_id=? AND bonus_choice=? AND status='pending'",user.id,choice))fail(409,'Для этого бонуса уже есть заявка');const id=Number(run('INSERT INTO requests(user_id,type,amount,created,updated,bonus_choice) VALUES(?,?,?,?,?,?)',user.id,type,amount,now(),now(),choice).lastInsertRowid);run('UPDATE requests SET channel=?,currency=?,network=? WHERE id=?',text(data.channel||'crypto',1,20),text(data.currency||'EUR',1,15),text(data.network||'',0,80),id);if(type==='withdrawal'){const address=text(data.address||'',0,180);if(address&&!/^[A-Za-z0-9:_-]{10,180}$/.test(address))fail(400,'Неверный адрес кошелька');run('UPDATE requests SET address=? WHERE id=?',address,id)}if(type==='withdrawal')credit(user.id,-amount,'withdrawal_reserve','Резерв по заявке #'+id,user.id,'request:'+id);audit(user.id,'request.create',{id,type,amount,bonusChoice:choice});return {id,bonusChoice:choice}}),201);
+    const channel=text(data.channel||'crypto',1,20),currency=text(data.currency||'EUR',1,15),network=text(data.network||'',0,80);
+    let payment=null;
+    if(type==='deposit'&&channel==='crypto'&&currency!=='EUR'){
+     payment=await prepareCryptoDeposit(currency,network,amount);
+     if(!payment)fail(400,'Эта монета или сеть пока не поддерживается для автоматического пополнения');
+    }
+    return send(tx(()=>{if(type==='deposit'&&data.bonusChoice!==undefined)checkDepositChoice(user.id,choice,amount);if(get("SELECT count(*) n FROM requests WHERE user_id=? AND status='pending'",user.id).n>=cfg.maxOpenRequests)fail(409,'Слишком много открытых заявок');if(!['none','welcome'].includes(choice)&&get("SELECT id FROM requests WHERE user_id=? AND bonus_choice=? AND status='pending'",user.id,choice))fail(409,'Для этого бонуса уже есть заявка');if(payment&&get("SELECT id FROM requests WHERE type='deposit' AND status='pending' AND currency=? AND network=? AND crypto_amount=?",currency,network,payment.cryptoAmount))fail(409,'Сумма платежа уже занята, создайте заявку ещё раз');const id=Number(run('INSERT INTO requests(user_id,type,amount,created,updated,bonus_choice) VALUES(?,?,?,?,?,?)',user.id,type,amount,now(),now(),choice).lastInsertRowid);run('UPDATE requests SET channel=?,currency=?,network=?,crypto_address=?,crypto_amount=?,crypto_rate=?,deposit_expires=?,auto_deposit=? WHERE id=?',channel,currency,network,payment?.address||'',payment?.cryptoAmount||'',payment?.rate||'',payment?.expiresAt||'',payment?1:0,id);if(type==='withdrawal'){const address=text(data.address||'',0,180);if(address&&!/^[A-Za-z0-9:_-]{10,180}$/.test(address))fail(400,'Неверный адрес кошелька');run('UPDATE requests SET address=? WHERE id=?',address,id)}if(type==='withdrawal')credit(user.id,-amount,'withdrawal_reserve','Резерв по заявке #'+id,user.id,'request:'+id);audit(user.id,'request.create',{id,type,amount,bonusChoice:choice,autoDeposit:!!payment,currency,network});const publicPayment=payment?{address:payment.address,cryptoAmount:payment.cryptoAmount,rate:payment.rate,expiresAt:payment.expiresAt,confirmationsRequired:payment.confirmationsRequired,currency,network}:null;return {id,bonusChoice:choice,payment:publicPayment}}),201);
    }
+   if(method==='POST'&&pathname==='/api/deposit-check'){auth();throttle('deposit-check:'+user.id,60);const result=await checkCryptoDeposits(user.id);return send({...result,requests:all('SELECT * FROM requests WHERE user_id=? ORDER BY id DESC LIMIT 20',user.id)})}
    if(method==='POST'&&pathname==='/api/promos/redeem'){auth();if(!config().promoEnabled)fail(403,'Промокоды отключены');throttle('promo:'+user.id,50);return send(promotionCodes.redeem(user,data))}
    if(method==='GET'&&pathname==='/api/promos'){auth();return send({assigned:promotionCodes.list().filter(p=>p.eligible_user_id===user.id&&p.enabled&&Date.parse(p.expires)>Date.now()),history:all('SELECT r.id,r.status,r.reward,r.created,p.code,p.title FROM promo_redemptions r JOIN promos p ON p.id=r.promo_id WHERE r.user_id=? ORDER BY r.id DESC',user.id).map(r=>({...r,reward:JSON.parse(r.reward)}))})}
    if(method==='POST'&&pathname==='/api/tickets'){if(!config().supportEnabled)fail(403,'Поддержка отключена');throttle('ticket:'+(user?.id||req.socket.remoteAddress),20);const plain=user?'':guestPlain||secret(),token=user?'':hash(plain);const id=Number(run('INSERT INTO tickets(user_id,subject,body,updated,created,guest_token,guest_name,guest_email) VALUES(?,?,?,?,?,?,?,?)',user?.id||null,text(data.subject,3,150),text(data.body,3,5000),now(),now(),token,user?user.username:text(data.name||'Гость',1,100),text(data.email||'',0,254)).lastInsertRowid);return send({id},201,plain&&!guestPlain?{'Set-Cookie':`fury_support=${plain}; HttpOnly; SameSite=Strict; Path=/; Max-Age=2592000`}:{})}
@@ -221,20 +287,9 @@ export function createBackend(directory){
     if(method==='POST'&&endpoint==='campaign-score'){const id=integer(data.id,1),score=integer(cents(data.score),0),note=text(data.note,3,300);if(!get('SELECT id FROM campaign_entries WHERE id=?',id))fail(404,'Участник не найден');tx(()=>{run('UPDATE campaign_entries SET score=? WHERE id=?',score,id);audit(user.id,'campaign.score',{id,score,note})});return send({ok:true})}
     if(method==='POST'&&endpoint==='campaign-award'){const id=integer(data.id,1),amount=integer(cents(data.amount),1),note=text(data.note,3,300);tx(()=>{const e=get('SELECT * FROM campaign_entries WHERE id=?',id);if(!e||e.status==='awarded')fail(409,'Награда уже выдана или запись не найдена');const c=get('SELECT * FROM campaigns WHERE id=?',e.campaign_id),used=get('SELECT coalesce(sum(award),0) n FROM campaign_entries WHERE campaign_id=?',c.id).n;if(used+amount>c.prize_pool)fail(409,'Превышен призовой фонд');credit(e.user_id,amount,'promotion',c.title+': '+note,user.id,'campaign:'+id);run("UPDATE campaign_entries SET award=?,status='awarded' WHERE id=?",amount,id);audit(user.id,'campaign.award',{id,amount,note})});return send({ok:true})}
     if(method==='POST'&&endpoint==='request'){
-     const id=integer(data.id,1),status=data.status;if(!['approved','rejected'].includes(status))fail(400,'Неверный статус');tx(()=>{
-      const r=get('SELECT * FROM requests WHERE id=?',id);if(!r||r.status!=='pending')fail(409,'Заявка уже обработана или не найдена');
-      if(r.type==='deposit'&&status==='approved'&&!['none','welcome'].includes(r.bonus_choice))checkDepositChoice(r.user_id,r.bonus_choice,r.amount);
-      run('UPDATE requests SET status=?,note=?,actor_id=?,updated=? WHERE id=?',status,text(data.note||'',0,300),user.id,now(),id);
-      if(r.type==='deposit'&&status==='approved'){
-       credit(r.user_id,r.amount,'deposit','Заявка #'+id,user.id,'request:'+id);
-       const ordinal=get("SELECT count(*) n FROM requests WHERE user_id=? AND type='deposit' AND status='approved'",r.user_id).n;
-       const rules=r.bonus_choice==='none'?[]:r.bonus_choice==='welcome'?all("SELECT * FROM bonuses WHERE kind='deposit' AND deposit_mode='standard' AND enabled=1 AND deposit_number=?",ordinal):all("SELECT * FROM bonuses WHERE code=? AND kind='deposit' AND deposit_mode='special' AND enabled=1",r.bonus_choice);
-       const u=get('SELECT * FROM users WHERE id=?',r.user_id);
-       for(const rule of rules){const b=personalized(rule,u.id);if(b.enabled&&u.rank>=b.min_rank&&r.amount>=b.min_deposit&&!get('SELECT id FROM bonus_grants WHERE bonus_id=? AND user_id=?',b.id,u.id))run('INSERT INTO bonus_grants(user_id,bonus_id,amount,source,created,spins) VALUES(?,?,?,?,?,?)',u.id,b.id,b.amount+Math.floor(r.amount*b.rate/10000),'deposit:'+id+':'+b.id,now(),b.spins);}
-       promotionCodes.applyDeposit(r);
-      }
-      qualifyReferral(r.user_id);if(r.type==='withdrawal'&&status==='rejected')credit(r.user_id,r.amount,'refund','Возврат по заявке #'+id,user.id,'refund:'+id);audit(user.id,'request.'+status,{id,bonusChoice:r.bonus_choice});
-     });return send({ok:true});
+     const id=integer(data.id,1),status=data.status;if(!['approved','rejected'].includes(status))fail(400,'Неверный статус');
+     approveRequest(id,status,user.id,data.note);
+     return send({ok:true});
     }
     if(method==='POST'&&endpoint==='bonus'){const code=text(data.code,1,40);if(!/^[a-z0-9-]+$/.test(code))fail(400,'Код: латиница в нижнем регистре, цифры и дефис');if(!['fixed','deposit','cashback','rakeback','weekly','sport','monthly','vip','wheel'].includes(data.kind))fail(400,'Неверный тип бонуса');const values=[text(data.title,1,100),data.kind,integer(cents(data.amount),0),integer(Math.round(data.rate*100),0,100000),integer(data.minRank,1,15),integer(data.cooldown,0,315360000),integer(cents(data.minWager),0),Number(!!data.enabled),text(data.description||'',0,1000),integer(data.depositNumber??1,1,100),integer(data.spins??0,0,100000),text(data.depositMode??get('SELECT deposit_mode FROM bonuses WHERE code=?',code)?.deposit_mode??'standard',1,20),integer(cents(data.minDeposit??0),0),code];if(!['standard','special'].includes(values.at(-3)))fail(400,'Неверный режим депозитного бонуса');tx(()=>{if(get('SELECT id FROM bonuses WHERE code=?',code))run('UPDATE bonuses SET title=?,kind=?,amount=?,rate=?,min_rank=?,cooldown=?,min_wager=?,enabled=?,description=?,deposit_number=?,spins=?,deposit_mode=?,min_deposit=? WHERE code=?',...values);else run('INSERT INTO bonuses(title,kind,amount,rate,min_rank,cooldown,min_wager,enabled,description,deposit_number,spins,deposit_mode,min_deposit,code) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?)',...values);audit(user.id,'bonus.save',{code})});return send({ok:true})}
     if(method==='POST'&&endpoint==='grant'){const uid=integer(data.userId,1),bid=integer(data.bonusId,1),amount=integer(cents(data.amount),0),spins=integer(data.spins??0,0,100000);if(!amount&&!spins)fail(400,'Укажите сумму или фриспины');if(!get('SELECT id FROM users WHERE id=?',uid)||!get('SELECT id FROM bonuses WHERE id=?',bid))fail(404,'Пользователь или бонус не найден');tx(()=>{run('INSERT INTO bonus_grants(user_id,bonus_id,amount,created,spins) VALUES(?,?,?,?,?)',uid,bid,amount,now(),spins);audit(user.id,'bonus.grant',{uid,bid,amount,note:text(data.note,3,300)})});return send({ok:true})}
