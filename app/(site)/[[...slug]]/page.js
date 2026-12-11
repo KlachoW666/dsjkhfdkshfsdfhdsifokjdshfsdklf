@@ -3,7 +3,7 @@ import {readPage} from '@/lib/pages';
 import SourcePage from '@/components/source-page';
 export async function generateMetadata({params}){
   const {slug=[]}=await params,p=await readPage('/'+slug.join('/'));
-  return {title:(p?.title||'BetFury')+' · локальный проект'};
+  return {title:(p?.title||'BetNext')+' · локальный проект'};
 }
 export default async function Page({params}){
   const {slug=[]}=await params,route='/'+slug.join('/');

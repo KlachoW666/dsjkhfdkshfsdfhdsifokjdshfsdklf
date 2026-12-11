@@ -29,11 +29,11 @@ export function SiteProvider({children}){
  const claim=useCallback(async(id)=>{const result=await api('bonuses/claim',{id});await refresh();notify('Получено '+money(result.amount)+(result.spins?' + '+result.spins+' FS':''));return result},[api,refresh,notify]);
  const navigate=useCallback(href=>{
   let raw=href.replace(/^#/,''),url=new URL(raw,location.origin);
-  if(url.origin!==location.origin&&!/(^|\.)betfury\.(is|com)$/.test(url.hostname)){window.open(url.href,'_blank','noopener,noreferrer');return}
+  if(url.origin!==location.origin&&!/(^|\.)betnext\.(is|com)$/.test(url.hostname)){window.open(url.href,'_blank','noopener,noreferrer');return}
   const next=(url.pathname.replace(/^\/ru(?=\/|$)/,'')||'/')+url.search;
   if(/\/casino\/games\/|\/lootboxes\/play\/|^\/futures/.test(next)){open('info',{title:'Раздел игры',body:'Игровые движки и ставки исключены из этого проекта.'});return}
   router.push(next);close();
  },[router,open,close]);
- useEffect(()=>{const ref=new URLSearchParams(location.search).get('r');if(ref&&/^[A-Za-z0-9_-]{8,40}$/.test(ref)){api('referrals/resolve?code='+encodeURIComponent(ref)).then(v=>{if(v.valid)localStorage.setItem('fury-referral',ref)}).catch(()=>{})}if(location.hash.startsWith('#/')){const old=location.hash.slice(1);history.replaceState(null,'',location.pathname+location.search);router.replace(old)}},[router,api]);
+ useEffect(()=>{const ref=new URLSearchParams(location.search).get('r');if(ref&&/^[A-Za-z0-9_-]{8,40}$/.test(ref)){api('referrals/resolve?code='+encodeURIComponent(ref)).then(v=>{if(v.valid)localStorage.setItem('betnext-referral',ref)}).catch(()=>{})}if(location.hash.startsWith('#/')){const old=location.hash.slice(1);history.replaceState(null,'',location.pathname+location.search);router.replace(old)}},[router,api]);
  return <Context.Provider value={{locale,session,user:session?.user,ready:session!==null,loadError,api,refresh,revision,open,close,modal,notify,claim,navigate}}>{children}<Modals/>{toast&&<div id="toast" role="status">{toast}</div>}</Context.Provider>;
 }

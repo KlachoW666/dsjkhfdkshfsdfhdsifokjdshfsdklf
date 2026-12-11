@@ -1,16 +1,16 @@
 #!/usr/bin/env bash
 # Установка проекта на Debian 13 и привязка домена.
 # Запуск из папки проекта: sudo bash install.sh
-# Необязательно: DOMAIN=bet-fury.eu CERTBOT_EMAIL=csgo2123@mail.ru sudo -E bash install.sh
+# Необязательно: DOMAIN=betnext.su CERTBOT_EMAIL=csgo2123@mail.ru sudo -E bash install.sh
 set -euo pipefail
 
-DOMAIN=${DOMAIN:-bet-fury.eu}
+DOMAIN=${DOMAIN:-betnext.su}
 CERTBOT_EMAIL=${CERTBOT_EMAIL:-csgo2123@mail.ru}
-APP_DIR=/opt/betfury
-DATA_DIR=/var/lib/betfury/data
-ENV_DIR=/etc/betfury
-ENV_FILE=$ENV_DIR/betfury.env
-SERVICE_USER=betfury
+APP_DIR=/opt/betnext
+DATA_DIR=/var/lib/betnext/data
+ENV_DIR=/etc/betnext
+ENV_FILE=$ENV_DIR/betnext.env
+SERVICE_USER=betnext
 PORT=4173
 SOURCE_DIR=$(CDPATH= cd -- $(dirname -- $0) && pwd)
 
@@ -44,7 +44,7 @@ fi
 printf 'Node: %s, npm: %s\n' $(node -v) $(npm -v)
 
 if ! id -u $SERVICE_USER >/dev/null 2>&1; then
-  useradd --system --home /var/lib/betfury --shell /usr/sbin/nologin $SERVICE_USER
+  useradd --system --home /var/lib/betnext --shell /usr/sbin/nologin $SERVICE_USER
 fi
 
 mkdir -p $APP_DIR $DATA_DIR $ENV_DIR
@@ -53,7 +53,7 @@ if [ $SOURCE_DIR != $APP_DIR ]; then
   rsync -a --delete --exclude node_modules --exclude .next --exclude data --exclude .git --exclude .env $SOURCE_DIR/ $APP_DIR/
 fi
 
-chown -R $SERVICE_USER:$SERVICE_USER $APP_DIR /var/lib/betfury
+chown -R $SERVICE_USER:$SERVICE_USER $APP_DIR /var/lib/betnext
 
 touch $ENV_FILE
 sed -i '/^NODE_ENV=/d; /^DATA_DIR=/d; /^PUBLIC_ORIGINS=/d' $ENV_FILE
@@ -65,11 +65,11 @@ EOF
 grep -q '^GOLDSLOT_API_KEY=' $ENV_FILE || printf 'GOLDSLOT_API_URL=https://agent.goldslotpalase.com\nGOLDSLOT_API_KEY=\n' >> $ENV_FILE
 chmod 600 $ENV_FILE
 
-runuser -u $SERVICE_USER -- env HOME=/var/lib/betfury sh -c 'cd /opt/betfury && npm ci && npm run build'
+runuser -u $SERVICE_USER -- env HOME=/var/lib/betnext sh -c 'cd /opt/betnext && npm ci && npm run build'
 
-cat > /etc/systemd/system/betfury.service <<EOF
+cat > /etc/systemd/system/betnext.service <<EOF
 [Unit]
-Description=BetFury local project
+Description=BetNext
 After=network.target
 
 [Service]
@@ -84,7 +84,7 @@ RestartSec=5
 NoNewPrivileges=true
 PrivateTmp=true
 ProtectSystem=full
-ReadWritePaths=/var/lib/betfury $APP_DIR/.next
+ReadWritePaths=/var/lib/betnext $APP_DIR/.next
 
 [Install]
 WantedBy=multi-user.target
@@ -117,8 +117,8 @@ rm -f /etc/nginx/sites-enabled/default
 nginx -t
 
 systemctl daemon-reload
-systemctl enable betfury
-systemctl restart betfury
+systemctl enable betnext
+systemctl restart betnext
 systemctl enable --now nginx
 systemctl reload nginx
 
@@ -151,11 +151,11 @@ for i in 1 2 3 4 5 6 7 8 9 10; do
 done
 
 if [ $ok -ne 1 ]; then
-  printf 'Служба не ответила на 127.0.0.1:%s. Логи: journalctl -u betfury -n 100\n' $PORT >&2
+  printf 'Служба не ответила на 127.0.0.1:%s. Логи: journalctl -u betnext -n 100\n' $PORT >&2
   exit 1
 fi
 
 printf '\nГотово. Сайт: https://%s\n' $DOMAIN
 printf 'Первый администратор создаётся один раз на пустой базе: https://%s/admin\n' $DOMAIN
-printf 'Служба: systemctl status betfury | Логи: journalctl -u betfury -f\n'
-printf 'Настройки и ключ Goldslot: %s (после правки: systemctl restart betfury)\n' $ENV_FILE
+printf 'Служба: systemctl status betnext | Логи: journalctl -u betnext -f\n'
+printf 'Настройки и ключ Goldslot: %s (после правки: systemctl restart betnext)\n' $ENV_FILE

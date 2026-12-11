@@ -3462,7 +3462,7 @@ body.kumulos-background-mask-blur { overflow: hidden; }
 .cashback__tooltip[data-v-84cc9158] { align-items: center; display: flex; justify-content: space-between; }
 .cashback__currency-name[data-v-84cc9158] { color: var(--Background-Secondary); font-size: 11px; font-weight: 600; letter-spacing: -0.22px; line-height: 135%; margin-left: 4px; }
 .cashback__button[data-v-84cc9158] { margin-left: auto; width: 88px; }
-.fury[data-v-f5ced685] { align-items: center; display: flex; }
+.betnext[data-v-f5ced685] { align-items: center; display: flex; }
 .fury__image[data-v-f5ced685] { height: auto; margin-right: 12px; width: 40px; }
 .fury__wrapper[data-v-f5ced685] { align-items: flex-start; display: flex; flex-direction: column; }
 .fury__title[data-v-f5ced685] { color: rgb(255, 255, 255); font-size: 14px; font-weight: 700; letter-spacing: 0px; line-height: 20px; margin-bottom: 4px; margin-top: 0px; }
@@ -4159,12 +4159,12 @@ a[data-v-64d383ff]:where(.banner__label) { display: contents; }
 .dropdown-currencies[data-v-d5729894] .dropdown__trigger .icon-arrow { margin-left: 8px !important; }
 .in-play-text[data-v-d5729894] { text-wrap: nowrap; }
 .in-play-coin[data-v-d5729894] { margin: 0px 8px; }
-.funfury-arc[data-v-d5729894] { align-items: center; display: flex; height: 20px; justify-content: center; left: 9px; line-height: 0; position: absolute; top: 50%; transform: translateY(-50%); width: 20px; }
-.funfury-arc__tooltip .timer[data-v-d5729894], .funfury-arc__tooltip p[data-v-d5729894] { font-size: 12px; font-weight: 400; letter-spacing: 0px; line-height: 16px; margin-bottom: 12px; margin-top: 0px; }
-.funfury-arc__tooltip .timer[data-v-d5729894] { align-items: center; color: var(--Main-Accent); display: flex; gap: 6px; }
-.funfury-arc[data-v-d5729894] .icon, .funfury-arc[data-v-d5729894] .tooltip { align-items: center; display: flex; justify-content: center; line-height: 0; }
-.funfury-arc__tooltip-trigger[data-v-d5729894] { align-items: center; display: flex; justify-content: center; }
-.funfury-arc__tooltip-trigger svg[data-v-d5729894] { display: block; }
+.funnext-arc[data-v-d5729894] { align-items: center; display: flex; height: 20px; justify-content: center; left: 9px; line-height: 0; position: absolute; top: 50%; transform: translateY(-50%); width: 20px; }
+.funnext-arc__tooltip .timer[data-v-d5729894], .funnext-arc__tooltip p[data-v-d5729894] { font-size: 12px; font-weight: 400; letter-spacing: 0px; line-height: 16px; margin-bottom: 12px; margin-top: 0px; }
+.funnext-arc__tooltip .timer[data-v-d5729894] { align-items: center; color: var(--Main-Accent); display: flex; gap: 6px; }
+.funnext-arc[data-v-d5729894] .icon, .funnext-arc[data-v-d5729894] .tooltip { align-items: center; display: flex; justify-content: center; line-height: 0; }
+.funnext-arc__tooltip-trigger[data-v-d5729894] { align-items: center; display: flex; justify-content: center; }
+.funnext-arc__tooltip-trigger svg[data-v-d5729894] { display: block; }
 .balance-animation[data-v-d5729894] { bottom: -5px; flex-direction: column; left: -50px; width: 230px; }
 .balance-animation[data-v-d5729894], .balance-animation__text[data-v-d5729894] { display: flex; justify-content: center; margin: auto; position: absolute; right: 0px; }
 .balance-animation__text[data-v-d5729894] { align-items: center; animation: 0.7s cubic-bezier(0.43, 0.4, 0.26, 0.4) 0s 1 normal none running a-d5729894; bottom: 0px; font-size: 15px; font-weight: 600; left: -19px; opacity: 0; pointer-events: none; transform-origin: center center; }
